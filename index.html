@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoomShift · Route planner</title>
+<meta name="description" content="Measure a route through a room and find the smallest slide that opens it. All planning happens on your device.">
+<style>*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#15233d;font:15px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header{background:white;border-bottom:1px solid #dedfd9}.bar,main{width:min(94%,1260px);margin:auto}.bar,.brand,nav,.heading,.row,.tools,.legend,.picker{display:flex;align-items:center;gap:10px}.bar,.heading,.row{justify-content:space-between}.bar{min-height:74px}.brand{font-size:24px;letter-spacing:-1.3px}button,select,input{font:inherit;color:inherit}button,select{border:1px solid #dadddf;border-radius:9px;background:white;padding:10px 15px;cursor:pointer;font-size:14px;font-weight:600}button:hover,select:hover{background:#eef2f6}button:disabled{opacity:.47;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #479ddc}nav button,footer button{border:none;background:none}.dark{background:#15233d;color:white}.dark:hover{background:#354360}
+.heading{margin:32px 0 24px;align-items:flex-end}.tag{font:700 12px/1.5 ui-monospace,monospace;letter-spacing:1.5px;color:#54627a}h1{font-size:clamp(40px,4.2vw,60px);letter-spacing:-.058em;line-height:1.06;margin:6px 0}p{margin:0;color:#54627a}.picker{font-size:14px;color:#54627a}.picker select{color:#15233d;min-width:180px}.grid{display:grid;grid-template-columns:minmax(0,1fr) 342px;gap:20px;align-items:start}.board,.card{border-radius:18px;overflow:hidden}.board{background:#15233d;color:white}.tools,.legend{padding:16px 22px}.tools{border-bottom:1px solid #34425a}.tools button{color:#e1e9fa;background:#223350;border:1px solid #41506a;padding:8px 13px}.tools button:hover{background:#34496b}.spacer{flex:1}canvas{display:block;width:100%;aspect-ratio:1.49;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.legend{gap:22px;color:#d1dcee;font-size:13px;border-top:1px solid #34425a}.legend label{margin-left:auto;cursor:pointer}.legend b,.legend i{display:inline-block;background:white;color:#15233d;border-radius:50%;width:20px;text-align:center;margin-right:4px}.legend span:first-child b{background:#c4fa75}.legend i{vertical-align:middle;border-radius:3px;height:17px;background:repeating-linear-gradient(135deg,#8295b2 0 1px,#334565 1px 5px);border:1px solid #8295b2}
+.card{background:white;padding:25px;border:1px solid #e0e2de}.number{font-size:78px;line-height:1;letter-spacing:-5px;font-weight:650;margin:20px 0 4px;font-variant-numeric:tabular-nums}.number small{font-size:26px;letter-spacing:-1px;color:#66738a}.caption,.ends,footer{color:#627088;font-size:13px}#state{background:#ffebdf;color:#98360b;border-radius:24px;padding:6px 12px;font-size:12px}#state.pass{background:#dff7cc;color:#265624}.meter{border-radius:6px;background:#edf0f3;margin:22px 0 28px;height:10px;position:relative}#mark{height:20px;position:absolute;top:-5px;width:3px;background:#15233d}#fill{height:100%;border-radius:6px;background:#ff9258}input{accent-color:#15233d}input[type=checkbox]{vertical-align:middle}.legend input{accent-color:#c4fa75}input[type=range]{width:100%;margin:16px 0 0;cursor:pointer}hr{border:0;border-top:1px solid #dedfd9;margin:22px 0}h2{margin:0 0 6px;font-size:21px;letter-spacing:-.6px}.card p{font-size:14px}.action,.edit button,#cancel{width:100%;margin-top:16px;padding:13px}.action{background:#c4fa75;border:1px solid #a8e158;font-size:15px}.action:hover{background:#afe95d}.edit{margin-top:16px;padding:20px 24px}.edit select{max-width:78%}.edit p{margin-top:12px}.edit button{padding:9px}
+footer{padding:12px 0 24px}footer button{font-size:inherit;text-decoration:underline}dialog{border:0;border-radius:18px;padding:28px;width:min(94%,480px);color:inherit}dialog::backdrop{background:#0f1a32a6}#fields{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:17px 0}#fields p,#fields .full{grid-column:1/-1}#fields input:not([type=checkbox]){width:100%;padding:9px;border:1px solid #cad2dc;border-radius:8px;margin-top:4px}#error,#remove,#note{color:#953710}#error{margin:10px 0}#note:not(:empty){padding:12px 18px;position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:white;box-shadow:0 3px 20px #0111;border-radius:8px;z-index:2}
+@media(max-width:960px){.grid{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1.2fr 1fr;align-items:start;gap:16px}.edit{margin:0}.heading{align-items:start;flex-direction:column}.bar{flex-wrap:wrap;padding:12px 0}.heading{margin:18px 0}.card{padding:18px}}
+@media(max-width:640px){.bar{gap:6px}nav{gap:0;justify-content:space-between;width:100%}nav button,.tools button{font-size:12px;padding:8px}.heading p{font-size:14px}.tools,.legend{padding:10px;gap:6px}.legend{font-size:11px}.legend b,.legend i{margin-right:1px;width:16px}.grid,aside{display:grid;grid-template-columns:1fr;gap:12px}.number{font-size:58px}.card{border-radius:14px}.picker select{padding:7px}.brand{font-size:21px}.tag{font-size:11px}}
+#tour{width:min(96%,1280px);background:#f5f5f0;padding:10px}#film{aspect-ratio:16/9;cursor:auto}#watch{color:#3b6516}@media(max-width:420px){nav button{padding:7px 5px;font-size:11px}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<strong class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#15233d"/><path d="M7 24V15H24V6M17 6H24V13" stroke="#c4fa75" stroke-width="3.5" fill="none"/></svg>RoomShift</strong>
+<nav><button id="watch">▶ Demo</button><button id="guide">How it works</button><button id="load">Open</button><input type="file" accept=".json" id="file" hidden><button id="save">Save</button><button class="dark" id="export">Export plan ↗</button></nav>
+</div></header>
+<main>
+<section class="heading"><div><div class="tag">LAYOUT STUDIO &nbsp; / &nbsp; 01</div><h1>Will it fit?</h1><p>Check the widest route from A to B. Find the smallest move that opens it.</p></div>
+<label class="picker">Room <select id="example" aria-label="Room"></select></label>
+</section>
+<div class="grid">
+<section class="board">
+<div class="tools"><button id="add">＋ Object</button><button id="room">Room size</button><div class="spacer"></div><button id="undo">↶ Undo</button><button id="reset">Reset</button></div>
+<canvas id="map" aria-label="Room layout. Drag furniture and points A and B, or choose an item below to edit its coordinates."></canvas>
+<div class="legend"><span><b>A</b> Start</span><span><b>B</b> Goal</span><span><i></i> Fixed</span><label><input type="checkbox" id="clearance" checked> Show width</label></div>
+</section>
+<aside>
+<div class="card">
+<div class="row"><div class="tag">ROUTE CHECK</div><strong id="state"></strong></div>
+<div class="number"><span id="width"></span> <small>cm</small></div>
+<div class="caption">Widest possible passage</div>
+<div class="meter"><div id="fill"></div><div id="mark"></div></div>
+<div class="row"><label for="target">Required width</label><strong id="need"></strong></div>
+<input type="range" min="40" max="200" step="1" id="target">
+<div class="row ends"><span>40 cm</span><span>200 cm</span></div>
+<hr>
+<div aria-live="polite"><h2 id="headline"></h2><p id="explain"></p></div>
+<button id="find" class="action">Find smallest move →</button>
+<button id="cancel" hidden>Cancel preview</button>
+</div>
+<div class="card edit">
+<div class="row"><label for="selection" class="tag">EDIT</label><select id="selection"></select></div>
+<p id="hint">Drag any blue object or endpoint. Hatched objects stay in place.</p>
+<button id="edit">Edit dimensions and position</button>
+</div>
+</aside></div>
+<div id="note" role="status"></div>
+<footer>Geometry estimate only. Check turning space, doors, surfaces and actual clearances on site. <button id="model">Model limits ↗</button></footer>
+</main>
+<dialog id="tour"><canvas id="film" width="1600" height="900" aria-label="Guided tour of three floor plans"></canvas><div class="row"><button id="pause">Pause</button><button id="stop">Close demo</button></div></dialog><dialog id="modal"><form id="form"><h2 id="title"></h2><div id="fields"></div><p id="error" role="alert"></p><div class="row"><button type="button" id="remove">Remove</button><div class="spacer"></div><button type="button" id="close">Cancel</button><button class="dark" id="apply">Apply</button></div></form></dialog>
+<script>// All geometry is in centimetres. A route sweeps an axis aligned square.
+// At equality, touching is permitted. Open rectangle interiors are forbidden.
+const Room = (() => {
+  const box=(name,x,y,w,h,fixed=false)=>({name,x,y,w,h,fixed})
+  const examples=[
+    {name:'Campus fair', w:1080,h:720, a:[100,560], b:[975,140], target:100,items:[
+      box('Stage',475,0,130,315,true),box('Welcome',475,390,130,275),
+      box('Art',95,80,260,90),box('Books',0,270,205,100),
+      box('Clubs',265,475,85,215),box('Science',745,85,85,185),
+      box('Design',810,400,245,90),box('Lounge',765,615,270,85)
+    ]},
+    {name:'Workshop',w:960,h:680,a:[95,95],b:[870,580],target:110,items:[
+      box('Bench A',245,0,85,395),box('Bench B',425,260,90,420),
+      box('Bench C',660,0,95,420),box('Storage',0,535,155,145,true),
+      box('Tools',850,115,110,220,true)]},
+    {name:'Gallery',w:1050,h:700,a:[90,600],b:[955,90],target:100,items:[
+      box('Wall A',215,0,60,625,true),box('Wall B',430,160,60,540,true),
+      box('Wall C',705,0,65,520,true),box('Prints',875,380,130,90)]},
+    {name:'Empty room',w:1000,h:700,a:[100,600],b:[900,100],target:100,items:[]}
+  ]
+  function inside([x,y],r,d=0){
+    return x>r.x-d && x<r.x+r.w+d && y>r.y-d && y<r.y+r.h+d
+  }
+  function valid(p){
+    const int=Number.isInteger
+    if(!p||!int(p.w)||!int(p.h)||p.w<200||p.h<200||p.w>3000||p.h>3000||
+       !int(p.target)||p.target<40||p.target>200||!Array.isArray(p.items)||p.items.length>20||
+       typeof p.name!=='string'||p.name.length>40)return false
+    if(![p.a,p.b].every(q=>Array.isArray(q)&&q.length===2&&q.every(int)&&
+      q[0]>=0&&q[0]<=p.w&&q[1]>=0&&q[1]<=p.h))return false
+    return p.items.every((r,i)=>r&&[r.x,r.y,r.w,r.h].every(int)&&r.w>=20&&r.h>=20&&
+      r.x>=0&&r.y>=0&&r.x+r.w<=p.w&&r.y+r.h<=p.h&&typeof r.fixed==='boolean'&&
+      typeof r.name==='string'&&r.name.length<=25&&!inside(p.a,r)&&!inside(p.b,r)&&
+      !p.items.slice(0,i).some(s=>r.x<s.x+s.w&&r.x+r.w>s.x&&r.y<s.y+s.h&&r.y+r.h>s.y))
+  }
+  // Coordinates of all obstacle faces partition the room into cells with
+  // constant occupancy. Every rectilinear route can slide onto these lines.
+  function route(p,width){
+    const d=width/2,{w,h,a,b,items}=p
+    if([a,b].some(([x,y])=>x<d||y<d||x>w-d||y>h-d))return null
+    const axis=(limit,start,end,key,size)=>Array.from(new Set([d,limit-d,start,end,
+      ...items.flatMap(r=>[r[key]-d,r[key]+r[size]+d])])).filter(v=>v>=d&&v<=limit-d).sort((a,b)=>a-b)
+    const X=axis(w,a[0],b[0],'x','w'),Y=axis(h,a[1],b[1],'y','h'),n=X.length
+    const id=([x,y])=>Y.indexOf(y)*n+X.indexOf(x), point=i=>[X[i%n],Y[Math.floor(i/n)]]
+    const blocked=q=>items.some(r=>inside(q,r,d))
+    if(blocked(a)||blocked(b))return null
+    const start=id(a), goal=id(b), prev=new Map([[start,-1]]), queue=[start]
+    for(let k=0;k<queue.length;k++){
+      const u=queue[k],[x,y]=point(u)
+      if(u===goal){
+        const path=[]
+        for(let j=u;j!==-1;j=prev.get(j)){
+          const v=point(j),s=path.at(-1),t=path.at(-2)
+          if(t&&((v[0]===s[0]&&s[0]===t[0])||(v[1]===s[1]&&s[1]===t[1])))path.pop()
+          path.push(v)
+        }
+        return path.reverse()
+      }
+      for(const v of [u+1,u-n,u+n,u-1]){
+        if(v<0||v>=n*Y.length||prev.has(v)||(u%n!==v%n&&Math.floor(u/n)!==Math.floor(v/n)))continue
+        const q=point(v)
+        // Face contact can leave both endpoints free but the edge blocked.
+        if(blocked(q)||blocked([(x+q[0])/2,(y+q[1])/2]))continue
+        prev.set(v,u);queue.push(v)
+      }
+    }
+    return null
+  }
+  function analyze(p){
+    let low=0,high=Math.min(p.w,p.h)+1
+    while(high-low>1){
+      const m=Math.floor((low+high)/2)
+      if(route(p,m))low=m
+      else high=m
+    }
+    return {width:low,path:low?route(p,low):null,ok:low>=p.target}
+  }
+  function* search(p){
+    if(route(p,p.target))return null
+    let checked=0
+    const dirs=[[0,1,'down'],[0,-1,'up'],[-1,0,'left'],[1,0,'right']]
+    const moves=p.items.flatMap((r,i)=>r.fixed?[]:dirs.map(([dx,dy,dir])=>({r,i,dx,dy,dir,active:true})))
+    for(let distance=5;distance<=Math.max(p.w,p.h)&&moves.some(m=>m.active);distance+=5){
+      for(const m of moves){
+        if(!m.active)continue
+        const {r,i,dx,dy,dir}=m,items=p.items.slice()
+        items[i]={...r,x:r.x+dx*distance,y:r.y+dy*distance}
+        const plan={...p,items}
+        if(!valid(plan)){m.active=false;continue}
+        checked++
+        if(route(plan,p.target))return {plan,i,dir,distance,checked}
+        if(checked%12===0)yield checked
+      }
+    }
+    return {checked}
+  }
+  return {box,examples,inside,valid,route,analyze,search}
+})()
+if(typeof module!=='undefined')module.exports=Room
+</script><script>// Shared by the editor, printable plan and the recorded walkthrough.
+function drawPlan(c,p,result,opt={}){
+  const {w,h,a,b,items}=p,{path,width,ok}=result
+  const {x=0,y=0,W=1200,H=840,time=0,selected=-1,ghost,clearance=true}=opt
+  const bg='#15233d',lime='#c4fa75',orange='#ff9b69',ink='#ebf2ff'
+  const s=Math.min(W/(w+138),H/(h+128)),ox=x+(W-s*w)/2,oy=y+(H-s*h)/2
+  const unit=Math.max(1,Math.min(w/1080,h/720))
+  c.save(); c.beginPath(); c.rect(x,y,W,H); c.clip()
+  c.fillStyle=bg;c.fillRect(x,y,W,H);c.translate(ox,oy);c.scale(s,s)
+  const rect=(x,y,w,h,fill,stroke,r=0,l=1)=>{
+    c.beginPath();c.roundRect(x,y,w,h,r)
+    if(fill){c.fillStyle=fill;c.fill()}
+    if(stroke){c.strokeStyle=stroke;c.lineWidth=l;c.stroke()}
+  }
+  const line=(points,col,l=1)=>{
+    c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y))
+    c.strokeStyle=col;c.lineWidth=l;c.stroke()
+  }
+  const label=(v,x,y,size,col=ink,font='Inter, Arial, sans-serif')=>{
+    c.fillStyle=col;c.font='bold '+size+'px '+font;c.textAlign='center';c.textBaseline='middle';c.fillText(v,x,y)
+  }
+  rect(0,0,w,h,'#1c2f4f','#8399ba',0,3)
+  for(let i=25;i<w;i+=25)for(let j=25;j<h;j+=25){
+    c.fillStyle=i%100||j%100?'#3a4d6c':'#657a98';c.fillRect(i-1.3,j-1.3,2.6,2.6)
+  }
+  for(let i=0;i<=w;i+=100)line([[i,0],[i,h]],'#304669')
+  for(let i=0;i<=h;i+=100)line([[0,i],[w,i]],'#304669')
+  function ruler(length){
+    line([[0,-18],[0,-37],[0,-27],[length,-27],[length,-37],[length,-18]],'#7187a7',1.5)
+    rect(length/2-65*unit,-48*unit,130*unit,40*unit,bg)
+    label((length/100).toFixed(2)+' m',length/2,-26,19*unit,'#b4c5e1','Inter, monospace')
+  }
+  ruler(w);c.save();c.translate(0,h);c.rotate(-Math.PI/2);ruler(h);c.restore()
+  const color=ok?lime:orange
+  if(path){
+    if(clearance){
+      c.save();c.lineCap='square';c.lineJoin='miter'
+      line(path,ok?'#3c604c':'#604446',width)
+      c.restore()
+    }
+    c.setLineDash([11,9]);line(path,color,4);c.setLineDash([])
+    let len=0
+    const dist=path.map(([x,y],i)=>i?len+=Math.abs(x-path[i-1][0])+Math.abs(y-path[i-1][1]):0)
+    const z=len*((time/9500+0.47)%1)
+    for(let i=1;i<path.length;i++)if(z<=dist[i]){
+      const f=(z-dist[i-1])/(dist[i]-dist[i-1]),[x,y]=path[i].map((v,k)=>v*f+path[i-1][k]*(1-f))
+      rect(x-width/2,y-width/2,width,width,color+'38',color,1,3)
+      rect(x-7,y-7,14,14,color,null,7);break
+    }
+  }
+  items.forEach((r,i)=>{
+    const {x,y,w,h,name,fixed}=r,sel=i===selected
+    c.save();c.translate(x,y)
+    rect(0,0,w,h,fixed?'#334565':sel?'#c4fa75':'#acc4ec',sel?lime:fixed?'#859bbc':'#dae8ff',5,2)
+    if(fixed){
+      c.save();c.clip()
+      for(let j=-h;j<w;j+=15)line([[j,0],[j+h,h]],'#566c8c',2)
+      c.restore()
+    }else{
+      rect(6,6,w-12,h-12,null,sel?'#739743':'#7b97bf',3,1.6)
+      for(const a of [12,w-12])for(const b of [12,h-12])rect(a-2,b-2,4,4,'#576985',null,2)
+    }
+    c.translate(w/2,h/2);if(h>w)c.rotate(-Math.PI/2)
+    const size=Math.min(22*unit,Math.min(w,h)*.45,(Math.max(w,h)-12)/(name.length*.67+1))
+    if(fixed)rect(-size*name.length*.36-7,-size*.78,size*name.length*.72+14,size*1.56,'#334565',null,4)
+    label(name,0,1,size,fixed?ink:bg);c.restore()
+  })
+  if(ghost){
+    c.setLineDash([8,6]);rect(ghost.x,ghost.y,ghost.w,ghost.h,null,orange,4,3);c.setLineDash([])
+  }
+  for(const [i,[x,y]] of [a,b].entries()){
+    const r=27*unit
+    rect(x-r,y-r,r*2,r*2,i?ink:lime,bg,r,4)
+    label(i?'B':'A',x,y+1,25*unit,bg)
+  }
+  c.restore()
+  return {s,ox,oy}
+}
+if(typeof module!=='undefined')module.exports=drawPlan
+</script><script>// A replay driven by the same data, solver and renderer as the editor.
+function tour(Room,drawPlan){
+  const solve=p=>{const search=Room.search(p);let s;do{s=search.next()}while(!s.done);return s.value}
+  const [fair,shop,gallery]=Room.examples,fix=solve(fair),other=solve(shop),fail=solve(gallery)
+  const slides=[
+    [5,fair,'Campus fair','Will it fit?','A 100 cm cart needs to get','from the entrance to the exhibits.'],
+    [11,fair,'01    /    Measure','The gap is too tight.','The moving square shows the widest','route through this layout.'],
+    [17,fair,'02    /    Search','What has to move?','Freeze the stage. Slide one table','at a time in steps of 5 cm.'],
+    [24,fix.plan,'03    /    Preview','Move the welcome table.','Slide it '+fix.distance+' cm down. The dashed outline','marks where the table used to be.',fix],
+    [30,fix.plan,'04    /    Apply','The cart fits.','All eight objects stay in the room.','The route now meets the target.'],
+    [36,shop,'05    /    Workshop','Now try a workshop.','The goal is 110 cm. Watch what','happens at the first corner.'],
+    [43,other.plan,'06    /    Preview','Slide Bench A left.','Moving it '+other.distance+' cm opens a route','around all three benches.',other],
+    [50,gallery,'07    /    Gallery','No single slide works.','Fixed walls leave a narrow passage.','Moving the display cannot fix it.'],
+    [57,fix.plan,'RoomShift    /    GenHacks','Plan before setup.','Export a diagram for your crew.','Check real clearances on site.']
+  ]
+  return function paint(c,t){
+    const idx=slides.findIndex(s=>s[0]>t),[end,p,tag,title,first,second,move]=slides[idx]
+    const elapsed=t-(slides[idx-1]?.[0]||0),ink='#15233d',lime='#c4fa75',gray='#53647f',white='#f5f5f0'
+    const r=Room.analyze(p)
+    function rect(x,y,w,h,col,rad=0){c.beginPath();c.roundRect(x,y,w,h,rad);c.fillStyle=col;c.fill()}
+    function text(str,x,y,size,color=ink,max=1550,weight='bold'){
+      c.fillStyle=color;c.font=weight+' '+size+'px Inter, Arial, sans-serif';c.textBaseline='middle';c.textAlign='left';c.fillText(str,x,y,max)
+    }
+    c.save();rect(0,0,1600,900,white);rect(0,0,1600,9,ink);rect(0,0,t/57*1600,9,'#83be42')
+    rect(48,44,54,54,ink,12);c.beginPath();c.moveTo(60,84);c.lineTo(60,70);c.lineTo(89,70);c.lineTo(89,56);c.strokeStyle=lime;c.lineWidth=6;c.stroke()
+    text('RoomShift',118,71,39);text(tag,1000,70,27,gray)
+    c.save();rect(47,138,920,625,ink,24);c.clip()
+    drawPlan(c,p,r,{x:47,y:138,W:920,H:625,time:t*1000,selected:move?.i??-1,ghost:move?(idx===3?fair:shop).items[move.i]:null})
+    c.restore()
+    text(title,1000,185,45,ink,555)
+    text(first,1000,260,29,gray,550,'normal');text(second,1000,302,29,gray,550,'normal')
+    rect(1000,368,550,395,'#ffffff',24)
+    text('WIDEST ROUTE',1034,422,22,gray)
+    text(r.width+' cm',1030,505,82)
+    rect(1035,573,470,14,'#ebedf2',6);rect(1035,573,470*r.width/140,14,r.ok?'#86c648':'#ff9258',6)
+    rect(1035+470*p.target/140,561,5,38,ink)
+    text('Required width',1035,637,25,gray);text(p.target+' cm',1390,637,25)
+    rect(1035,680,480,60,r.ok?lime:'#ffebdc',12)
+    text(idx===2?'Find smallest move  →':idx===7?'No single slide found':move?'Apply move  ✓':r.ok?'Route open':(p.target-r.width)+' cm short',1060,711,26,ink)
+    text(idx===2?'Search order follows increasing distance. Replay slowed for clarity.':move?move.checked+' placements checked. First fit at '+move.distance+' cm.':idx===7?fail.checked+' placements checked. Try a different layout.':idx===8?'Syed Abdullah Imam    /    Open track    /    Built with OpenAI Codex':'A    Entrance                       B    Destination                       Hatched    Fixed',49,830,23,gray,915)
+    text('Square footprint   /   Contact allowed',1002,830,22,gray,540)
+    if(idx===2){
+      const count=Math.min(fix.checked,Math.floor(elapsed/5*fix.checked))
+      rect(68,660,385,65,ink,8);text(count+' placements checked',92,694,24,lime)
+    }
+    c.restore()
+  }
+}
+if(typeof module!=='undefined')module.exports=tour
+</script><script>'use strict'
+const $=id=>document.getElementById(id), canvas=$('map'),ctx=canvas.getContext('2d')
+const text=(id,s)=>$(id).textContent=s,copy=structuredClone
+let plan,base,result,sel=-1,preview,frame,drag,job,timer,slider,receipt=''
+const historyStack=[]
+function notify(s){text('note',s);clearTimeout(timer);timer=setTimeout(()=>text('note',''),4000)}
+function remember(p=plan){historyStack.push([p,receipt]);if(historyStack.length>60)historyStack.shift();receipt=''}
+function reset(p){
+  Room.examples.forEach((item,i)=>$('example').options[i].text=item.name)
+  base=copy(p);plan=copy(p);receipt='';sel=-1;historyStack.length=0;refresh()}
+function updateSelection(){
+  if($('example').selectedIndex>=0)$('example').selectedOptions[0].text=plan.name
+  const source=preview?.plan||plan
+  $('selection').replaceChildren(...['A · Start','B · Goal',...source.items.map((r,i)=>(i+1)+' · '+r.name)].map((s,i)=>new Option(s,i-2)))
+  $('selection').value=sel
+  const r=source.items[sel]
+  text('hint',r?r.w+' × '+r.h+' cm · '+(r.fixed?'Fixed in the search':'Drag to reposition'):'Drag the markers or any blue object. Hatched objects stay in place.')
+  text('edit',r?'Edit object':'Edit endpoint')
+}
+function refresh(){
+  text('cancel','Cancel preview')
+  job=null;preview=null;drag=null;slider=null;result=Room.analyze(plan)
+  updateSelection();render()
+}
+function render(){
+  const {ok,width}=result,diff=plan.target-width
+  text('width',width);text('need',plan.target+' cm');$('target').value=plan.target
+  text('state',preview?'Preview':ok?'Fits':'Too narrow');$('state').classList.toggle('pass',ok)
+  const scale=Math.max(200,width)
+  $('fill').style.width=width/scale*100+'%';$('mark').style.left=plan.target/scale*100+'%'
+  $('fill').style.background=ok?'#80c743':'#ff9258'
+  text('headline',preview?'Move '+plan.items[preview.i].name:ok?'Route open':diff+' cm short')
+  text('explain',preview?preview.distance+' cm '+preview.dir+' on the plan. Tested '+preview.checked+' placements. The outline marks the old position.':
+    ok?(receipt||'The square fits with '+(-diff)+' cm of extra width. Try a wider target or export the plan.'):
+    'Search for the smallest slide of one object that makes room for '+plan.target+' cm.')
+  text('find',preview?'Apply move ✓':ok?'Export plan ↗':'Find smallest move →')
+  $('cancel').hidden=!preview&&!job;$('find').disabled=!!job
+  for(const id of ['edit','selection','add','room','target','save','export'])$(id).disabled=!!preview||!!job
+  $('undo').disabled=!historyStack.length||!!preview||!!job
+}
+function draw(t){
+  const w=Math.round(canvas.clientWidth*Math.min(2,devicePixelRatio)),h=Math.round(w/1.49)
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  frame=drawPlan(ctx,preview?.plan||plan,result,{W:w,H:h,time:matchMedia('(prefers-reduced-motion: reduce)').matches?0:t,
+    selected:sel,ghost:preview?plan.items[preview.i]:null,clearance:$('clearance').checked})
+}
+let last=-100
+function animate(t){if(t-last>40&&!$('tour').open){draw(t);last=t}requestAnimationFrame(animate)}
+function point(e){
+  const r=canvas.getBoundingClientRect()
+  return [((e.clientX-r.left)*canvas.width/r.width-frame.ox)/frame.s,((e.clientY-r.top)*canvas.height/r.height-frame.oy)/frame.s]
+}
+const key=i=>i===-2?'a':'b',snap5=n=>Math.round(n/5)*5
+canvas.onpointerdown=e=>{
+  if(job||preview||drag)return
+  const [x,y]=point(e),near=q=>Math.hypot(q[0]-x,q[1]-y)<35
+  const i=near(plan.a)?-2:near(plan.b)?-1:plan.items.findIndex(r=>Room.inside([x,y],r))
+  if(i===-1&&!near(plan.b))return
+  sel=i;updateSelection()
+  if(plan.items[i]?.fixed){notify('Fixed object. Choose Edit object to unlock.');return}
+  canvas.setPointerCapture(e.pointerId);drag={x,y,original:plan}
+}
+canvas.onpointermove=e=>{
+  if(!drag)return
+  const [x,y]=point(e),p=copy(drag.original),dx=snap5(x-drag.x),dy=snap5(y-drag.y)
+  if(sel<0){p[key(sel)][0]+=dx;p[key(sel)][1]+=dy}
+  else{p.items[sel].x+=dx;p.items[sel].y+=dy}
+  if(Room.valid(p)){plan=p;result=Room.analyze(p);render()}
+}
+canvas.onlostpointercapture=()=>{if(drag){if(plan!==drag.original)remember(drag.original);refresh()}}
+$('target').oninput=e=>{
+  if(!slider){slider=plan;remember()}
+  plan={...plan,target:+e.target.value};result=Room.analyze(plan);render()
+}
+$('target').onchange=()=>{slider=null}
+$('undo').onclick=()=>{if(historyStack.length){[plan,receipt]=historyStack.pop();sel=-1;refresh()}}
+$('reset').onclick=()=>{remember();plan=copy(base);sel=-1;refresh()}
+$('selection').onchange=e=>{sel=+e.target.value;updateSelection()}
+$('cancel').onclick=()=>{sel=-1;refresh()}
+$('find').onclick=()=>{
+  if(preview){
+    remember();plan=preview.plan;receipt=plan.items[preview.i].name+' moved '+preview.distance+' cm '+preview.dir+'. Check the route on site.'
+    refresh();return
+  }
+  if(result.ok)return exportPlan()
+  const g=job=Room.search(plan);render();text('cancel','Cancel search')
+  function run(){
+    if(job!==g)return
+    const {value:v,done}=g.next()
+    if(!done){text('find','Testing placement '+v+'…');setTimeout(run,0);return}
+    job=null;text('cancel','Cancel preview')
+    if(!v?.plan){render();text('headline','No single slide found');text('explain','Checked '+(v?.checked||0)+' placements. Try moving two objects manually or changing the endpoints.');return}
+    preview=v;sel=v.i;result=Room.analyze(v.plan);updateSelection();render()
+  }
+  run()
+}
+function download(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('save').onclick=()=>download(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'}),'RoomShift.json')
+$('load').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+  try{
+    const f=e.target.files[0];if(!f)return
+    if(f.size>50000)throw Error()
+    const p=JSON.parse(await f.text());if(!Room.valid(p))throw Error()
+    $('example').value='custom';reset(p)
+  }catch{notify('Choose a valid RoomShift JSON plan under 50 KB.')}finally{e.target.value=''}
+}
+function exportPlan(){
+  const c=document.createElement('canvas');c.width=1600;c.height=1480
+  const g=c.getContext('2d')
+  g.fillStyle='#fff';g.fillRect(0,0,1600,1480);g.fillStyle='#15233d';g.font='bold 48px Arial'
+  g.fillText('RoomShift  /  '+plan.name,60,82,1450)
+  g.font='32px Arial';g.fillText('Widest route   '+result.width+' cm      /      Required   '+plan.target+' cm      /      '+(result.ok?'Fits':'Too narrow'),60,148)
+  drawPlan(g,plan,result,{y:200,W:1600,H:1090})
+  g.fillText(receipt||'A is the start. B is the destination. Hatched objects are fixed.',60,1360,1460)
+  g.font='26px Arial';g.fillText('Square footprint, exact contact allowed. Confirm measurements, turning space and doors on site.',60,1424,1470)
+  c.toBlob(b=>download(b,'RoomShift.png'))
+}
+$('export').onclick=exportPlan
+const modal=$('modal'),fields=$('fields')
+function dialog(mode){
+  const info=mode==='guide',room=mode==='room',add=mode==='add',item=!room&&(add||sel>=0)
+  text('title',info?'How RoomShift works':room?'Room size':add?'Add an object':item?'Edit object':'Move endpoint')
+  fields.replaceChildren();text('error','');$('remove').hidden=!item||add||info
+  $('apply').hidden=info;text('close',info?'Close':'Cancel')
+  const controls={}
+  function input(k,label,value,type='number',min=0,max=3000){
+    const l=document.createElement('label'),el=controls[k]=document.createElement('input')
+    l.textContent=label;el.type=type
+    if(type==='number'){el.min=min;el.max=max;el.required=true}
+    else l.className='full'
+    if(type==='checkbox')el.checked=value
+    else{el.value=value;el.maxLength=25;el.required=true}
+    l.append(el);fields.append(l)
+  }
+  if(info){
+    for(const s of ['1. Measure the room in centimetres. Pick Empty room or edit an example. Enter object coordinates from the top left corner. Dragging snaps to 5 cm increments.','2. Place A and B inside the room. Set the side length of an upright square. The animation shows the widest whole centimetre square that can pass, even when it falls short of your target.','3. Find smallest move tests one unlocked object at a time in four directions, in 5 cm steps. It stops at the first fit. The outline shows its previous position. Undo reverses the change.','4. Save an editable JSON file or export an image. Plans stay in your browser unless you share them.','A flat rectangle model allows exact contact and axis aligned travel. Add a buffer to your target. Real people turn, doors swing, and furniture can shift. This is a planning aid only and cannot certify accessibility or safety.']){
+      const par=document.createElement('p');par.textContent=s;fields.append(par)
+    }
+  }else{
+    let r=room?plan:item?plan.items[sel]:{x:plan[key(sel)][0],y:plan[key(sel)][1]}
+    if(add){
+      r=Room.box('Table '+(plan.items.length+1),0,0,150,75)
+      outer:for(let y=0;y<=plan.h-r.h;y+=10)for(let x=0;x<=plan.w-r.w;x+=10){
+        r.x=x;r.y=y;if(Room.valid({...plan,items:[...plan.items,r]}))break outer
+      }
+    }
+    if(room||item)input('name','Name',r.name,'text')
+    if(room||item){input('w','Width (cm)',r.w,'number',room?200:20);input('h','Depth (cm)',r.h,'number',room?200:20)}
+    if(room&&!plan.items.length){
+      const tip=document.createElement('p')
+      tip.className='full';tip.textContent='Resizing an empty room places A and B near opposite corners.'
+      fields.append(tip)
+    }
+    if(!room){input('x','From left (cm)',r.x);input('y','From top (cm)',r.y)}
+    if(item)input('fixed','Fixed in place ',r.fixed,'checkbox')
+  }
+  $('form').onsubmit=e=>{
+    e.preventDefault();if(info)return modal.close()
+    const p=copy(plan),r=Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v.type==='checkbox'?v.checked:v.type==='number'?+v.value:v.value.trim()]))
+    if(r.name==='')return text('error','Enter a name.')
+    if(room){
+      Object.assign(p,r)
+      if(!p.items.length&&(p.w!==plan.w||p.h!==plan.h)){
+        const margin=Math.min(100,Math.floor(Math.min(p.w,p.h)/3))
+        p.a=[margin,p.h-margin];p.b=[p.w-margin,margin]
+      }
+    }
+    else if(add)p.items.push(r)
+    else if(item)p.items[sel]=r
+    else p[key(sel)]=[r.x,r.y]
+    if(!Room.valid(p))return text('error','Keep all objects and points inside the room without overlap. Up to 20 objects fit in a plan.')
+    remember();plan=p;if(add)sel=p.items.length-1;refresh();modal.close()
+  }
+  modal.showModal()
+}
+$('close').onclick=()=>modal.close()
+$('remove').onclick=()=>{remember();plan=copy(plan);plan.items.splice(sel,1);sel=-1;refresh();modal.close()}
+for(const id of ['edit','add','room','guide','model'])$(id).onclick=()=>dialog(id==='model'?'guide':id)
+Room.examples.forEach((p,i)=>$('example').add(new Option(p.name,i)))
+const loaded=new Option('Imported plan','custom');loaded.disabled=true;$('example').add(loaded)
+$('example').onchange=e=>reset(Room.examples[+e.target.value])
+reset(Room.examples[0]);draw(0);requestAnimationFrame(animate)
+let reel,startAt,pausedAt,handle
+function play(now){
+  const t=(now-startAt)/1000
+  reel($('film').getContext('2d'),Math.min(56.99,t))
+  if(t<57)handle=requestAnimationFrame(play)
+  else{pausedAt=0;text('pause','Replay')}
+}
+$('watch').onclick=()=>{
+  reel??=tour(Room,drawPlan);$('tour').showModal()
+  startAt=performance.now();pausedAt=null;text('pause','Pause');play(startAt)
+}
+$('pause').onclick=()=>{
+  if(pausedAt===null){pausedAt=performance.now()-startAt;cancelAnimationFrame(handle);text('pause','Resume')}
+  else{startAt=performance.now()-pausedAt;pausedAt=null;text('pause','Pause');play(performance.now())}
+}
+$('stop').onclick=()=>$('tour').close()
+$('tour').onclose=()=>cancelAnimationFrame(handle)
+</script>
+</body></html>
